@@ -258,6 +258,23 @@ function chips(combo) {
   return out
 }
 
+function unboundInfo(cls, entry) {
+  var c = String(cls || "").trim()
+  if (!c && (!entry || !entry.id)) return null
+  var entryId = entry && entry.id ? basename(entry.id).replace(/\.desktop$/i, "") : ""
+  var key = (entryId || c).toLowerCase()
+  var name = entry && entry.name ? String(entry.name) : (entryId || c)
+  var launch = entryId || c
+  return { key: key, name: name, launch: launch }
+}
+
+function suggestBindSnippet(info) {
+  if (!info || !info.launch) return ""
+  var safeName = String(info.name || info.launch).replace(/\\/g, "\\\\").replace(/"/g, '\\"')
+  var safeLaunch = String(info.launch).replace(/\\/g, "\\\\").replace(/"/g, '\\"')
+  return 'o.bind("SUPER + ...", "' + safeName + '", { launch = "' + safeLaunch + '" })'
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     prepare: prepare,
@@ -266,6 +283,8 @@ if (typeof module !== "undefined" && module.exports) {
     matchProcesses: matchProcesses,
     isLauncherScope: isLauncherScope,
     isIgnored: isIgnored,
-    chips: chips
+    chips: chips,
+    unboundInfo: unboundInfo,
+    suggestBindSnippet: suggestBindSnippet
   }
 }
