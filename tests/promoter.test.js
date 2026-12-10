@@ -70,4 +70,14 @@ assert.strictEqual(JSON.stringify(Promoter.chips("SUPER CTRL + V")), JSON.string
 assert.strictEqual(Promoter.isLauncherScope("app-Hyprland-gtk\\x2dlaunch-0b3dedd1.scope"), true);
 assert.strictEqual(Promoter.isLauncherScope("app-Hyprland-chromium-1234.scope"), false);
 
+// 11. Unbound app info & bindings.lua snippet generation
+const u1 = Promoter.unboundInfo("Spotify", { id: "spotify.desktop", name: "Spotify" });
+assert.strictEqual(u1.key, "spotify");
+assert.strictEqual(u1.name, "Spotify");
+assert.strictEqual(Promoter.suggestBindSnippet(u1), 'o.bind("SUPER + ...", "Spotify", { launch = "spotify" })');
+
+const u2 = Promoter.unboundInfo("org.gnome.Calculator", null);
+assert.strictEqual(u2.key, "org.gnome.calculator");
+assert.strictEqual(Promoter.suggestBindSnippet(u2), 'o.bind("SUPER + ...", "org.gnome.Calculator", { launch = "org.gnome.Calculator" })');
+
 console.log("All Promoter.js unit tests passed!");

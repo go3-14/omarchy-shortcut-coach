@@ -50,6 +50,14 @@ Item {
     hideTimer.restart()
   }
 
+  function showSuggestion(appName, times) {
+    chips = [strings.t("toast.noBind")]
+    description = strings.t("toast.bindHint").arg(String(appName || ""))
+    count = times || 0
+    opened = true
+    hideTimer.restart()
+  }
+
   function hide() {
     opened = false
     hideTimer.stop()

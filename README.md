@@ -15,7 +15,7 @@ Shortcut Coach fixes this in four ways:
 1. **Catches Dock & App Grid clicks, not just the Menu:** By watching `app-graphical.slice` for `gtk-launch` cgroup scopes alongside Hyprland's `closelayer` events, it catches mouse launches from the **Dock**, the **App Grid**, and the **Omarchy Menu** alike.
 2. **Understands Omarchy 4.5+ `lua` bindings:** Alongside classic `exec` binds, it parses `hl.dsp.global("omarchy:panel.*")` dispatchers so panels like Clipboard and Emojis are matched accurately.
 3. **Zero false triggers & zero nagging:**
-   - Nothing is shown if an app has no shortcut bound.
+   - One-off apps without a shortcut stay silent; only apps you open repeatedly (`suggestAfter: 5` by default) surface a one-time hint to add a bind.
    - Pressing a shortcut directly never triggers a reminder—even right after dismissing a menu with `Escape`.
    - Built-in per-shortcut cooldown (`cooldownMs`), an optional mastery limit (`maxReminders`), and an `ignore` list keep it quiet.
    - Click-through and focus-free (`mask: Region {}`, `WlrKeyboardFocus.None`).
@@ -53,6 +53,7 @@ Add or edit the plugin entry in `~/.config/omarchy/shell.json` (changes hot-relo
   "showCount": true,
   "cooldownMs": 60000,
   "maxReminders": 0,
+  "suggestAfter": 5,
   "ignore": []
 }
 ```
@@ -63,6 +64,7 @@ Add or edit the plugin entry in `~/.config/omarchy/shell.json` (changes hot-relo
 - `showCount` (`true`): Displays `×N` for repeated misses.
 - `cooldownMs` (`60000`): Minimum milliseconds before reminding the same shortcut again (`0` disables cooldown).
 - `maxReminders` (`0`): Stop reminding a shortcut once shown `N` times (`0` = always).
+- `suggestAfter` (`5`): After an unbound app is mouse-launched `N` times, show a one-time `NO BIND` suggestion (`0` disables suggestions while still tracking for `unbound`).
 - `ignore` (`[]`): Combos, app names, or descriptions to skip (e.g. `["SUPER + B", "foot"]`).
 
 ---
@@ -75,6 +77,7 @@ omarchy-shell shortcut-coach hide                        # Dismiss the toast
 omarchy-shell shortcut-coach reload                      # Re-read Hyprland bindings
 omarchy-shell shortcut-coach resolved                    # List all matchable shortcuts (JSON)
 omarchy-shell shortcut-coach stats                       # Show reminder counts (JSON)
+omarchy-shell shortcut-coach unbound                     # List mouse-launched unbound apps + o.bind() snippets
 omarchy-shell shortcut-coach state                       # Inspect watcher & arming state
 ```
 

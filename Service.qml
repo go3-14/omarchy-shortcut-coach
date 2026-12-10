@@ -34,10 +34,12 @@ Item {
   property bool showCount: true
   property int cooldownMs: 60000
   property int maxReminders: 0
+  property int suggestAfter: 5
   property var ignoreList: []
 
   property var binds: []
   property var counts: ({})
+  property var unboundCounts: ({})
   property var lastShownAt: ({})
   property double appArmedAt: 0
   property double menuArmedAt: 0
@@ -74,6 +76,7 @@ Item {
         if (e.showCount !== undefined) showCount = e.showCount !== false
         if (e.cooldownMs !== undefined) cooldownMs = Math.max(0, parseInt(e.cooldownMs, 10) || 0)
         if (e.maxReminders !== undefined) maxReminders = Math.max(0, parseInt(e.maxReminders, 10) || 0)
+        if (e.suggestAfter !== undefined) suggestAfter = Math.max(0, parseInt(e.suggestAfter, 10) || 0)
         if (Array.isArray(e.ignore)) ignoreList = e.ignore
         return
       }
@@ -89,7 +92,23 @@ Item {
   }
 
   function loadCounts(raw) {
-    try { counts = JSON.parse(raw || "{}") || {} } catch (err) { counts = {} }
+    try {
+      var parsed = JSON.parse(raw || "{}") || {}
+      if (parsed.counts || parsed.unbound) {
+        counts = parsed.counts || {}
+        unboundCounts = parsed.unbound || {}
+      } else {
+        counts = parsed
+        unboundCounts = {}
+      }
+    } catch (err) {
+      counts = {}
+      unboundCounts = {}
+    }
+  }
+
+  function saveState() {
+    stateFile.setText(JSON.stringify({ counts: counts, unbound: unboundCounts }, null, 2) + "\n")
   }
 
   function bump(combo) {
@@ -97,8 +116,34 @@ Item {
     for (var k in counts) next[k] = counts[k]
     next[combo] = (next[combo] || 0) + 1
     counts = next
-    stateFile.setText(JSON.stringify(counts, null, 2) + "\n")
+    saveState()
     return next[combo]
+  }
+
+  function recordUnbound(cls, entry) {
+    disarmAll()
+    var info = Promoter.unboundInfo(cls, entry)
+    if (!info) return
+    for (var i = 0; i < ignoreList.length; i++) {
+      var needle = String(ignoreList[i] || "").trim().toLowerCase()
+      if (needle && (needle === info.key || needle === info.name.toLowerCase())) return
+    }
+    var next = {}
+    for (var k in unboundCounts) next[k] = unboundCounts[k]
+    var prev = next[info.key] || { name: info.name, launch: info.launch, count: 0, suggested: false }
+    var updated = {
+      name: info.name,
+      launch: info.launch,
+      count: (prev.count || 0) + 1,
+      suggested: !!prev.suggested
+    }
+    if (suggestAfter > 0 && updated.count >= suggestAfter && !updated.suggested) {
+      updated.suggested = true
+      toast.showSuggestion(info.name, updated.count)
+    }
+    next[info.key] = updated
+    unboundCounts = next
+    saveState()
   }
 
   function armApp() {
@@ -165,6 +210,7 @@ Item {
         var entry = cls ? DesktopEntries.heuristicLookup(cls) : null
         var hit = Promoter.matchWindow(service.binds, cls, entry)
         if (hit) service.promote(hit)
+        else service.recordUnbound(cls, entry)
       } else if (name === "openlayer") {
         if (data === "omarchy-menu") { service.menuArmedAt = 0; psTimer.stop(); return }
         if (!service.isMenuArmed()) return
@@ -271,6 +317,22 @@ Item {
     function show(combo: string, description: string): string { toast.show(combo, description, 0); return "ok" }
     function hide(): string { toast.hide(); return "ok" }
     function stats(): string { return JSON.stringify(service.counts) }
+    function unbound(): string {
+      var out = []
+      for (var k in service.unboundCounts) {
+        var u = service.unboundCounts[k]
+        if (!u) continue
+        out.push({
+          key: k,
+          app: u.name || k,
+          count: u.count || 0,
+          suggested: !!u.suggested,
+          snippet: Promoter.suggestBindSnippet(u)
+        })
+      }
+      out.sort(function(a, b) { return b.count - a.count })
+      return JSON.stringify(out)
+    }
     function state(): string {
       return JSON.stringify({
         appArmed: service.isAppArmed(),
