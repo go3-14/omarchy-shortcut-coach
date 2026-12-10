@@ -1,3 +1,5 @@
 {
-  "toast.count": "×%1"
+  "toast.count": "×%1",
+  "toast.noBind": "NO BIND",
+  "toast.bindHint": "%1 — add to bindings.lua"
 }
