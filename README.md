@@ -1,50 +1,52 @@
-# Omarchy Key Promoter
+# Omarchy Shortcut Coach
 
-A lightweight, non-intrusive shortcut coach for [Omarchy](https://omarchy.org/). Whenever you use your mouse to launch an app or action from the **Dock**, **App Grid**, or **Omarchy Menu** that already has a keyboard shortcut in your Hyprland config, a small themed toast appears in the **bottom-right** corner showing the shortcut you could have used.
+Stop reaching for the mouse out of habit when a keyboard shortcut already exists.
 
-![Omarchy Key Promoter Preview](preview.png)
+**Shortcut Coach** is a lightweight Omarchy shell plugin that quietly watches for apps and panels opened via the **Dock**, **App Grid**, or **Omarchy Menu** and flashes a small, themed reminder in the corner of your screen with the exact Hyprland keybinding from your personal config.
 
-## Why this plugin?
+![Shortcut Coach bottom-right toast](preview.png)
 
-- **Covers Dock, App Grid, and Omarchy Menu:** Detects GUI apps launched via `gtk-launch` from the Dock, App Grid, or Menu, plus TUI apps, web apps, shell panels, and `omarchy-*` scripts.
-- **Omarchy 4.5+ `lua` dispatcher support:** Matches both `exec` bindings and `hl.dsp.global("omarchy:panel.*")` shortcuts (such as Clipboard `SUPER CTRL + V` and Emojis `SUPER CTRL + E`).
-- **Reflects your own bindings:** Reads your live Hyprland bindings (including overrides and unbinds in `~/.config/hypr/bindings.lua`) via `omarchy-menu-keybindings`.
-- **Matches your active theme:** Uses Omarchy's shell theme tokens (`Color.popups.*`, `Color.accent`, `BorderSurface`, `Style.*`) and respects `omarchy toggle animations`.
-- **Non-annoying by design:**
-  - Never triggers if no shortcut exists for that app/action.
-  - Never false-triggers when you actually use a shortcut (requires UI-origin proof).
-  - Click-through and focus-free (`mask: Region {}`, `WlrKeyboardFocus.None`).
-  - Built-in per-shortcut cooldown (`cooldownMs`), optional mastery cap (`maxReminders`), and `ignore` list.
-- **Zero idle overhead:** Event-driven via `Hyprland` raw events and a kernel-event `inotifywait` cgroup watch (0% CPU at idle; no polling loops, no `sudo`, no network access).
+## The Problem It Solves
+
+Learning a tiling desktop's shortcuts is slow when you keep clicking pinned icons on the Dock or picking entries from the menu—and most shortcut reminders either only watch a single launcher, break on custom `~/.config/hypr/bindings.lua` overrides, or nag you so often that you turn them off.
+
+Shortcut Coach fixes this in four ways:
+
+1. **Catches Dock & App Grid clicks, not just the Menu:** By watching `app-graphical.slice` for `gtk-launch` cgroup scopes alongside Hyprland's `closelayer` events, it catches mouse launches from the **Dock**, the **App Grid**, and the **Omarchy Menu** alike.
+2. **Understands Omarchy 4.5+ `lua` bindings:** Alongside classic `exec` binds, it parses `hl.dsp.global("omarchy:panel.*")` dispatchers so panels like Clipboard and Emojis are matched accurately.
+3. **Zero false triggers & zero nagging:**
+   - Nothing is shown if an app has no shortcut bound.
+   - Pressing a shortcut directly never triggers a reminder—even right after dismissing a menu with `Escape`.
+   - Built-in per-shortcut cooldown (`cooldownMs`), an optional mastery limit (`maxReminders`), and an `ignore` list keep it quiet.
+   - Click-through and focus-free (`mask: Region {}`, `WlrKeyboardFocus.None`).
+4. **Native look & zero idle CPU:** Styled with Omarchy's active theme tokens (`Color.popups.*`, `Color.accent`, `BorderSurface`, `Style.*`) and driven by kernel `inotify` + Hyprland events—no polling loops, no `sudo`, no network traffic.
 
 ---
 
-## Installation
-
-### Via Omarchy CLI (Recommended)
+## Install
 
 ```bash
-omarchy plugin add https://github.com/go3-14/omarchy-key-promoter.git --enable --yes
+omarchy plugin add https://github.com/go3-14/omarchy-shortcut-coach.git --enable --yes
 ```
 
-### Manual / Local Development
+Or install manually:
 
 ```bash
-git clone https://github.com/go3-14/omarchy-key-promoter.git ~/.config/omarchy/plugins/go3-14.key-promoter
+git clone https://github.com/go3-14/omarchy-shortcut-coach.git ~/.config/omarchy/plugins/go3-14.shortcut-coach
 omarchy-shell shell rescanPlugins
-omarchy plugin enable go3-14.key-promoter
+omarchy plugin enable go3-14.shortcut-coach
 omarchy restart shell
 ```
 
 ---
 
-## Configuration
+## Options
 
-Configure inline under `"plugins"` in `~/.config/omarchy/shell.json` (hot-reloads on save):
+Add or edit the plugin entry in `~/.config/omarchy/shell.json` (changes hot-reload on save):
 
 ```json
 {
-  "id": "go3-14.key-promoter",
+  "id": "go3-14.shortcut-coach",
   "duration": 3500,
   "position": "bottom-right",
   "window": 3000,
@@ -55,59 +57,50 @@ Configure inline under `"plugins"` in `~/.config/omarchy/shell.json` (hot-reload
 }
 ```
 
-| Option | Default | Description |
-|---|---|---|
-| `duration` | `3500` | How long the toast stays visible (ms). |
-| `position` | `"bottom-right"` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, or `bottom-right`. |
-| `window` | `3000` | Time window (ms) after a UI launch to match a new window/layer. |
-| `showCount` | `true` | Show `×N` counter for repeated reminders. |
-| `cooldownMs` | `60000` | Minimum time (ms) before reminding the same shortcut again (`0` disables cooldown). |
-| `maxReminders` | `0` | Stop reminding a shortcut after `N` times (`0` = unlimited). |
-| `ignore` | `[]` | List of combos, app names, or descriptions to never promote (e.g. `["SUPER + B", "foot"]`). |
+- `duration` (`3500`): Toast visibility time in milliseconds.
+- `position` (`"bottom-right"`): `"top-left"`, `"top-center"`, `"top-right"`, `"bottom-left"`, `"bottom-center"`, or `"bottom-right"`.
+- `window` (`3000`): Match window in milliseconds after a UI launch event.
+- `showCount` (`true`): Displays `×N` for repeated misses.
+- `cooldownMs` (`60000`): Minimum milliseconds before reminding the same shortcut again (`0` disables cooldown).
+- `maxReminders` (`0`): Stop reminding a shortcut once shown `N` times (`0` = always).
+- `ignore` (`[]`): Combos, app names, or descriptions to skip (e.g. `["SUPER + B", "foot"]`).
 
 ---
 
-## IPC Commands
+## CLI / IPC
 
 ```bash
-omarchy-shell key-promoter show "SUPER + B" "Browser"  # Preview the toast
-omarchy-shell key-promoter hide                        # Hide the toast
-omarchy-shell key-promoter reload                      # Reload Hyprland bindings
-omarchy-shell key-promoter resolved                    # Print all matchable bindings as JSON
-omarchy-shell key-promoter stats                       # Print promotion counts
-omarchy-shell key-promoter state                       # Print watcher and arming diagnostics
+omarchy-shell shortcut-coach show "SUPER + B" "Browser"  # Preview the toast
+omarchy-shell shortcut-coach hide                        # Dismiss the toast
+omarchy-shell shortcut-coach reload                      # Re-read Hyprland bindings
+omarchy-shell shortcut-coach resolved                    # List all matchable shortcuts (JSON)
+omarchy-shell shortcut-coach stats                       # Show reminder counts (JSON)
+omarchy-shell shortcut-coach state                       # Inspect watcher & arming state
 ```
 
 ---
 
-## Safety & System Impact
+## Scope & Safety
 
-- **Dependencies:** Only stock Omarchy tools (`omarchy-menu-keybindings`, `inotifywait`, `jq`, `hyprctl`, `ps`).
-- **Permissions:** Runs in user space, never touches `/usr/share/omarchy/`, never uses `sudo`, and makes zero network requests.
-- **UI Safety:** All dynamic text uses `Text.PlainText` to prevent QML rich-text/markup injection.
-- **State:** Only writes promotion counts atomically to `~/.local/state/omarchy/key-promoter.json`.
-
-## Known Boundaries
-
-- Clicking an **already-running** app in the Dock focuses it rather than launching a new window, so no toast is shown.
-- **Top Bar widget clicks** (workspaces, audio, network, etc.) and **terminal/CLI launches** cannot be distinguished from shortcuts by a user plugin without modifying first-party bar widgets.
+- Uses only stock Omarchy utilities (`omarchy-menu-keybindings`, `inotifywait`, `jq`, `hyprctl`, `ps`).
+- Never modifies `/usr/share/omarchy/`, never requests `sudo`, and makes no network connections.
+- Renders all dynamic text with `Text.PlainText` and writes stats atomically to `~/.local/state/omarchy/shortcut-coach.json`.
+- **Platform boundaries:** Focusing an already-running Dock window, clicking Top Bar widgets (workspaces, audio, network), or launching apps from a terminal/file manager does not trigger a reminder.
 
 ---
 
-## Development & Testing
+## Testing & Removal
 
 ```bash
 node tests/promoter.test.js
 omarchy plugin validate .
 ```
 
-## Uninstall
+To remove:
 
 ```bash
-omarchy plugin remove go3-14.key-promoter
-rm -f ~/.local/state/omarchy/key-promoter.json
+omarchy plugin remove go3-14.shortcut-coach
+rm -f ~/.local/state/omarchy/shortcut-coach.json
 ```
 
-## License
-
-MIT — see [LICENSE](LICENSE).
+MIT License — see [LICENSE](LICENSE).

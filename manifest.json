@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "go3-14.key-promoter",
-  "name": "Omarchy Key Promoter",
+  "id": "go3-14.shortcut-coach",
+  "name": "Shortcut Coach",
   "version": "0.2.0",
   "author": "go3-14",
-  "description": "Non-intrusive shortcut coach that reminds you of your Hyprland keybindings when you open apps or actions via the Dock, App Grid, or Omarchy Menu.",
+  "description": "A quiet shortcut coach for Omarchy that catches Dock, App Grid, and Menu mouse launches.",
   "kinds": ["service"],
   "entryPoints": {
     "service": "Service.qml"
