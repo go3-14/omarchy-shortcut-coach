@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "gopi.key-promoter",
+  "name": "Omarchy Key Promoter",
+  "version": "0.2.0",
+  "author": "go3-14",
+  "description": "Non-intrusive shortcut coach that reminds you of your Hyprland keybindings when you open apps or actions via the Dock, App Grid, or Omarchy Menu.",
+  "kinds": ["service"],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}
