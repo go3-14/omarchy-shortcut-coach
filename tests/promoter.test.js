@@ -66,4 +66,8 @@ assert.strictEqual(Promoter.isIgnored(browserHit, ["foot"]), false);
 // 9. Key chips formatting
 assert.strictEqual(JSON.stringify(Promoter.chips("SUPER CTRL + V")), JSON.stringify(["SUPER", "CTRL", "V"]));
 
+// 10. Launcher scope detection (Dock / App Grid / Menu gtk-launch)
+assert.strictEqual(Promoter.isLauncherScope("app-Hyprland-gtk\\x2dlaunch-0b3dedd1.scope"), true);
+assert.strictEqual(Promoter.isLauncherScope("app-Hyprland-chromium-1234.scope"), false);
+
 console.log("All Promoter.js unit tests passed!");

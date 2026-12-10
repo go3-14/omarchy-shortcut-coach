@@ -42,8 +42,13 @@ Item {
   property double appArmedAt: 0
   property double menuArmedAt: 0
   property int psRuns: 0
+  property bool launchWatchOk: false
+  property int launchWatchRetries: 0
 
-  readonly property bool hasAppLibrary: !!(shell && shell.appLibrary)
+  readonly property string appSlice: {
+    var m = /\/run\/user\/(\d+)/.exec(Quickshell.env("XDG_RUNTIME_DIR") || "")
+    return m ? "/sys/fs/cgroup/user.slice/user-" + m[1] + ".slice/user@" + m[1] + ".service/app.slice/app-graphical.slice" : ""
+  }
 
   // Env marker inherited only by processes spawned by omarchy-shell.
   readonly property string shellMarker: {
@@ -134,14 +139,7 @@ Item {
 
   Component.onCompleted: {
     bindsProc.running = true
-  }
-
-  // Fires for Dock, App Grid, and Omarchy Menu app launches.
-  Connections {
-    target: service.shell ? service.shell.appLibrary : null
-    function onLaunchSerialChanged() {
-      service.armApp()
-    }
+    if (appSlice) launchWatch.running = true
   }
 
   Connections {
@@ -150,14 +148,20 @@ Item {
       var name = String(event.name)
       var data = String(event.data)
       if (name === "configreloaded") { bindsProc.running = true; return }
-      if (name === "closelayer") { if (data === "omarchy-menu") service.armMenu(); return }
+      if (name === "closelayer") {
+        if (data === "omarchy-menu") service.armMenu()
+        else if (data === "omarchy-dock-apps") service.armApp()
+        return
+      }
 
       if (name === "openwindow") {
-        // Require AppLibrary launch proof when available so Escape + shortcut never false-triggers.
-        var allowed = service.hasAppLibrary ? service.isAppArmed() : service.isMenuArmed()
-        if (!allowed) return
         var parts = event.parse(4)
         var cls = parts.length > 2 ? parts[2] : ""
+        var isTui = cls.toLowerCase().indexOf("org.omarchy.") === 0
+        // Require UI-origin proof: gtk-launch scope (Dock/AppGrid/Menu),
+        // or menu-armed TUI launch, or fallback when launchWatch is unavailable.
+        var allowed = service.isAppArmed() || (service.isMenuArmed() && (isTui || !service.launchWatchOk))
+        if (!allowed) return
         var entry = cls ? DesktopEntries.heuristicLookup(cls) : null
         var hit = Promoter.matchWindow(service.binds, cls, entry)
         if (hit) service.promote(hit)
@@ -168,6 +172,32 @@ Item {
         if (layerHit) service.promote(layerHit)
       }
     }
+  }
+
+  // Kernel-event watcher (0% idle CPU) for `uwsm-app -- gtk-launch` scopes
+  // created by Dock, App Grid, and Omarchy Menu app launches.
+  Process {
+    id: launchWatch
+    command: ["inotifywait", "-m", "-q", "-e", "create", "--format", "%f", service.appSlice]
+    onStarted: { service.launchWatchOk = true; service.launchWatchRetries = 0 }
+    onExited: {
+      service.launchWatchOk = false
+      if (service.launchWatchRetries++ < 5) launchWatchRetry.restart()
+    }
+    stdout: SplitParser {
+      onRead: function(line) {
+        if (Promoter.isLauncherScope(line)) service.armApp()
+      }
+    }
+    stderr: StdioCollector {
+      onStreamFinished: if (text.length) console.warn("key-promoter inotifywait:", text)
+    }
+  }
+
+  Timer {
+    id: launchWatchRetry
+    interval: 5000
+    onTriggered: launchWatch.running = true
   }
 
   // Short-lived scan only while menu-armed to catch omarchy-* scripts without a window.
@@ -245,7 +275,8 @@ Item {
       return JSON.stringify({
         appArmed: service.isAppArmed(),
         menuArmed: service.isMenuArmed(),
-        hasAppLibrary: service.hasAppLibrary,
+        launchWatch: service.launchWatchOk,
+        appSlice: service.appSlice,
         shellMarker: service.shellMarker,
         bindsCount: service.binds.length
       })

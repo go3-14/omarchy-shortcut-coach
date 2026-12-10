@@ -218,6 +218,11 @@ function matchLayer(binds, namespace) {
   return pick(found)
 }
 
+// systemd unit created by `uwsm-app -- gtk-launch ...` (used by Dock, App Grid, and Menu).
+function isLauncherScope(unitName) {
+  return /gtk(\\x2d|-)launch/i.test(String(unitName || ""))
+}
+
 function matchProcesses(binds, psOutput, maxAgeSeconds, shellOnly) {
   var lines = String(psOutput || "").split("\n")
   var young = {}
@@ -259,6 +264,7 @@ if (typeof module !== "undefined" && module.exports) {
     matchWindow: matchWindow,
     matchLayer: matchLayer,
     matchProcesses: matchProcesses,
+    isLauncherScope: isLauncherScope,
     isIgnored: isIgnored,
     chips: chips
   }
