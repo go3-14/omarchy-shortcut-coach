@@ -30,9 +30,9 @@ omarchy plugin add https://github.com/go3-14/omarchy-key-promoter.git --enable -
 ### Manual / Local Development
 
 ```bash
-git clone https://github.com/go3-14/omarchy-key-promoter.git ~/.config/omarchy/plugins/gopi.key-promoter
+git clone https://github.com/go3-14/omarchy-key-promoter.git ~/.config/omarchy/plugins/go3-14.key-promoter
 omarchy-shell shell rescanPlugins
-omarchy plugin enable gopi.key-promoter
+omarchy plugin enable go3-14.key-promoter
 omarchy restart shell
 ```
 
@@ -44,7 +44,7 @@ Configure inline under `"plugins"` in `~/.config/omarchy/shell.json` (hot-reload
 
 ```json
 {
-  "id": "gopi.key-promoter",
+  "id": "go3-14.key-promoter",
   "duration": 3500,
   "position": "bottom-right",
   "window": 3000,
@@ -104,7 +104,7 @@ omarchy plugin validate .
 ## Uninstall
 
 ```bash
-omarchy plugin remove gopi.key-promoter
+omarchy plugin remove go3-14.key-promoter
 rm -f ~/.local/state/omarchy/key-promoter.json
 ```
 

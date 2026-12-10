@@ -21,12 +21,12 @@ Item {
   property string omarchyPath: Quickshell.env("OMARCHY_PATH")
 
   readonly property string home: Quickshell.env("HOME")
-  readonly property string pluginId: manifest && manifest.id ? String(manifest.id) : "gopi.key-promoter"
+  readonly property string pluginId: manifest && manifest.id ? String(manifest.id) : "go3-14.key-promoter"
   readonly property string pluginDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "").replace(/\/$/, "")
   readonly property string statePath: home + "/.local/state/omarchy/key-promoter.json"
 
   // Settings in ~/.config/omarchy/shell.json (hot-reloads on save):
-  //   { "id": "gopi.key-promoter", "duration": 3500, "position": "bottom-right", "window": 3000, "showCount": true, "cooldownMs": 60000, "maxReminders": 0, "ignore": [] }
+  //   { "id": "go3-14.key-promoter", "duration": 3500, "position": "bottom-right", "window": 3000, "showCount": true, "cooldownMs": 60000, "maxReminders": 0, "ignore": [] }
   property int duration: 3500
   property string position: "bottom-right"
   readonly property var positions: ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"]
